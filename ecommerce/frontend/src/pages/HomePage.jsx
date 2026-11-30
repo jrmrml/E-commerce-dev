@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { fetchProducts, fetchTopProducts, fetchCategories } from '../store/slices/productSlice';
 import ProductCard from '../components/ui/ProductCard';
 import Spinner from '../components/ui/Spinner';
@@ -9,6 +9,9 @@ import Pagination from '../components/ui/Pagination';
 export default function HomePage() {
   const dispatch = useDispatch();
   const { products, topProducts, categories, loading, error, page, pages } = useSelector((s) => s.product);
+  const { userInfo } = useSelector((s) => s.auth);
+
+  if (userInfo?.isAdmin) return <Navigate to="/admin/dashboard" replace />;
   const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {

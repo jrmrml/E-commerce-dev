@@ -51,6 +51,10 @@ const getUsers = asyncHandler(async (req, res) => {
 // @desc    Delete user (Admin)
 // @route   DELETE /api/users/:id
 const deleteUser = asyncHandler(async (req, res) => {
+  if (req.params.id === req.user._id.toString()) {
+    res.status(400);
+    throw new Error('You cannot delete your own account');
+  }
   const user = await User.findById(req.params.id);
   if (user) {
     await user.deleteOne();
@@ -72,6 +76,10 @@ const getUserById = asyncHandler(async (req, res) => {
 // @desc    Update user (Admin)
 // @route   PUT /api/users/:id
 const updateUser = asyncHandler(async (req, res) => {
+  if (req.params.id === req.user._id.toString() && req.body.isAdmin === false) {
+    res.status(400);
+    throw new Error('You cannot remove your own admin privileges');
+  }
   const user = await User.findById(req.params.id);
   if (user) {
     user.name = req.body.name || user.name;

@@ -15,7 +15,7 @@ export default function LoginPage() {
   const redirect = searchParams.get('redirect') || '/';
 
   useEffect(() => {
-    if (userInfo) navigate(redirect);
+    if (userInfo) navigate(userInfo.isAdmin ? '/admin/dashboard' : redirect);
     return () => dispatch(clearError());
   }, [userInfo, navigate, redirect, dispatch]);
 
@@ -72,9 +72,7 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="mt-4 p-3 bg-gray-50 rounded-lg text-xs text-gray-500 text-center">
-            <strong>Demo:</strong> admin@example.com / Admin@123
-          </div>
+
         </div>
       </div>
     </div>

@@ -12,6 +12,7 @@ export default function ProfilePage() {
   const [confirm, setConfirm] = useState('');
   const [address, setAddress] = useState(userInfo?.address?.street || '');
   const [city, setCity] = useState(userInfo?.address?.city || '');
+  const [postalCode, setPostalCode] = useState(userInfo?.address?.postalCode || '');
   const [country, setCountry] = useState(userInfo?.address?.country || '');
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function ProfilePage() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (password && password !== confirm) { toast.error('Passwords do not match'); return; }
-    dispatch(updateProfile({ name, email, password: password || undefined, address: { street: address, city, country } }))
+    dispatch(updateProfile({ name, email, password: password || undefined, address: { street: address, city, postalCode, country } }))
       .then(() => toast.success('Profile updated!'));
   };
 
@@ -50,7 +51,7 @@ export default function ProfilePage() {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input-field" required />
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>
               <label className="block text-sm font-medium mb-1">Street Address</label>
               <input type="text" value={address} onChange={(e) => setAddress(e.target.value)} className="input-field" />
@@ -60,11 +61,14 @@ export default function ProfilePage() {
               <input type="text" value={city} onChange={(e) => setCity(e.target.value)} className="input-field" />
             </div>
             <div>
+              <label className="block text-sm font-medium mb-1">Postal Code</label>
+              <input type="text" value={postalCode} onChange={(e) => setPostalCode(e.target.value)} className="input-field" />
+            </div>
+            <div>
               <label className="block text-sm font-medium mb-1">Country</label>
               <input type="text" value={country} onChange={(e) => setCountry(e.target.value)} className="input-field" />
             </div>
-          </div>
-          <hr />
+          </div>          <hr />
           <p className="text-sm text-gray-500">Leave password blank to keep current password</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div>

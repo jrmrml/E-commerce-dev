@@ -4,6 +4,12 @@ const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 
 dotenv.config();
+
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'your_super_secret_jwt_key_here') {
+  console.error('FATAL: JWT_SECRET is not set or is still the default placeholder. Set a real secret in backend/.env before running.');
+  process.exit(1);
+}
+
 connectDB();
 
 const app = express();

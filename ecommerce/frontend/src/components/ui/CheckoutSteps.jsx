@@ -1,5 +1,6 @@
 export default function CheckoutSteps({ step }) {
-  const steps = ['Sign In', 'Shipping', 'Payment', 'Place Order'];
+  // step prop: 1=Shipping, 2=Payment, 3=Place Order
+  const steps = ['Shipping', 'Payment', 'Place Order'];
   return (
     <div className="flex items-center justify-center mb-8">
       {steps.map((s, i) => (
@@ -10,7 +11,7 @@ export default function CheckoutSteps({ step }) {
               : 'bg-gray-200 text-gray-500'
           }`}>
             <span className="w-5 h-5 rounded-full border-2 flex items-center justify-center text-xs font-bold border-current">
-              {i + 1 <= step ? '✓' : i + 1}
+              {i + 1 < step ? '✓' : i + 1}
             </span>
             <span className="hidden sm:inline">{s}</span>
           </div>

@@ -8,6 +8,7 @@ export default function AdminDashboard() {
   const { userInfo } = useSelector((s) => s.auth);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -19,16 +20,18 @@ export default function AdminDashboard() {
           axios.get('/api/products'),
         ]);
         const orders = ordersRes.data;
-        const totalRevenue = orders.filter((o) => o.isPaid).reduce((acc, o) => acc + o.totalPrice, 0);
+        const totalRevenue = orders
+          .filter((o) => o.isPaid)
+          .reduce((acc, o) => acc + Number(o.totalPrice), 0);
         setStats({
           totalOrders: orders.length,
           totalRevenue: totalRevenue.toFixed(2),
           totalUsers: usersRes.data.length,
-          totalProducts: productsRes.data.total,
+          totalProducts: productsRes.data.total ?? 0,
           recentOrders: orders.slice(0, 5),
         });
       } catch (err) {
-        console.error(err);
+        setError('Failed to load dashboard data');
       }
       setLoading(false);
     };
@@ -36,12 +39,13 @@ export default function AdminDashboard() {
   }, [userInfo]);
 
   if (loading) return <Spinner size="lg" />;
+  if (error) return <div className="p-8 text-red-600 bg-red-50 rounded-lg m-8">{error}</div>;
 
   const cards = [
-    { label: 'Total Revenue', value: `$${stats?.totalRevenue}`, icon: '💰', color: 'bg-green-500', link: '/admin/orders' },
-    { label: 'Total Orders', value: stats?.totalOrders, icon: '📦', color: 'bg-blue-500', link: '/admin/orders' },
-    { label: 'Total Users', value: stats?.totalUsers, icon: '👥', color: 'bg-purple-500', link: '/admin/users' },
-    { label: 'Total Products', value: stats?.totalProducts, icon: '🏪', color: 'bg-orange-500', link: '/admin/products' },
+    { label: 'Total Revenue',  value: `₱${stats.totalRevenue}`, icon: '💰', color: 'bg-green-500',  link: '/admin/orders' },
+    { label: 'Total Orders',   value: stats.totalOrders,        icon: '📦', color: 'bg-blue-500',   link: '/admin/orders' },
+    { label: 'Total Users',    value: stats.totalUsers,         icon: '👥', color: 'bg-purple-500', link: '/admin/users' },
+    { label: 'Total Products', value: stats.totalProducts,      icon: '🏪', color: 'bg-orange-500', link: '/admin/products' },
   ];
 
   return (
@@ -62,14 +66,6 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-        <Link to="/admin/products" className="card p-4 text-center hover:shadow-md transition-shadow text-blue-600 font-medium">📦 Products</Link>
-        <Link to="/admin/orders" className="card p-4 text-center hover:shadow-md transition-shadow text-green-600 font-medium">🧾 Orders</Link>
-        <Link to="/admin/users" className="card p-4 text-center hover:shadow-md transition-shadow text-purple-600 font-medium">👥 Users</Link>
-        <Link to="/" className="card p-4 text-center hover:shadow-md transition-shadow text-gray-600 font-medium">🛍️ Storefront</Link>
-      </div>
-
       {/* Recent Orders */}
       <div className="card overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
@@ -87,23 +83,28 @@ export default function AdminDashboard() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {stats?.recentOrders.map((order) => (
-              <tr key={order._id} className="hover:bg-gray-50">
-                <td className="px-4 py-3">
-                  <Link to={`/order/${order._id}`} className="text-blue-600 hover:underline font-mono text-xs">
-                    #{order._id.slice(-8).toUpperCase()}
-                  </Link>
-                </td>
-                <td className="px-4 py-3">{order.user?.name || 'N/A'}</td>
-                <td className="px-4 py-3 text-right font-semibold">${Number(order.totalPrice).toFixed(2)}</td>
-                <td className="px-4 py-3 text-center">
-                  {order.isPaid ? <span className="badge-success">✓</span> : <span className="badge-danger">✗</span>}
-                </td>
-                <td className="px-4 py-3 text-center">
-                  {order.isDelivered ? <span className="badge-success">✓</span> : <span className="badge-warning">⏳</span>}
-                </td>
+            {stats.recentOrders.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-10 text-center text-gray-400">No orders yet</td>
               </tr>
-            ))}
+            ) : (
+              stats.recentOrders.map((order) => (
+                <tr key={order._id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3">
+                    <Link to="/admin/orders" className="text-blue-600 hover:underline font-mono text-xs">                      #{order._id.slice(-8).toUpperCase()}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">{order.user?.name || 'N/A'}</td>
+                  <td className="px-4 py-3 text-right font-semibold">₱{Number(order.totalPrice).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-center">
+                    {order.isPaid ? <span className="badge-success">✓</span> : <span className="badge-danger">✗</span>}
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    {order.isDelivered ? <span className="badge-success">✓</span> : <span className="badge-warning">⏳</span>}
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

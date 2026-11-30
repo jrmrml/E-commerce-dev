@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { saveShippingAddress } from '../store/slices/cartSlice';
 import CheckoutSteps from '../components/ui/CheckoutSteps';
@@ -8,6 +8,9 @@ export default function ShippingPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { shippingAddress } = useSelector((s) => s.cart);
+  const { userInfo } = useSelector((s) => s.auth);
+
+  if (userInfo?.isAdmin) return <Navigate to="/admin/dashboard" replace />;
 
   const [address, setAddress] = useState(shippingAddress.address || '');
   const [city, setCity] = useState(shippingAddress.city || '');
@@ -22,7 +25,7 @@ export default function ShippingPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-10">
-      <CheckoutSteps step={2} />
+      <CheckoutSteps step={1} />
       <div className="card p-8">
         <h1 className="text-2xl font-bold mb-6 text-center">Shipping Address</h1>
         <form onSubmit={handleSubmit} className="space-y-5">

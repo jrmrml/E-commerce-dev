@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Layout from './components/layout/Layout';
+import AdminLayout from './components/layout/AdminLayout';
 import PrivateRoute from './components/ui/PrivateRoute';
 import AdminRoute from './components/ui/AdminRoute';
 
@@ -52,12 +53,15 @@ function App() {
 
           {/* Admin */}
           <Route element={<AdminRoute />}>
-            <Route path="admin/dashboard" element={<AdminDashboard />} />
-            <Route path="admin/products" element={<AdminProductsList />} />
-            <Route path="admin/product/:id/edit" element={<AdminProductEdit />} />
-            <Route path="admin/orders" element={<AdminOrdersList />} />
-            <Route path="admin/users" element={<AdminUsersList />} />
-            <Route path="admin/user/:id/edit" element={<AdminUserEdit />} />
+            <Route element={<AdminLayout />}>
+              <Route path="admin/dashboard" element={<AdminDashboard />} />
+              <Route path="admin/products" element={<AdminProductsList />} />
+              <Route path="admin/product/:id/edit" element={<AdminProductEdit />} />
+              <Route path="admin/orders" element={<AdminOrdersList />} />
+              <Route path="admin/order/:id" element={<OrderPage />} />
+              <Route path="admin/users" element={<AdminUsersList />} />
+              <Route path="admin/user/:id/edit" element={<AdminUserEdit />} />
+            </Route>
           </Route>
         </Route>
       </Routes>

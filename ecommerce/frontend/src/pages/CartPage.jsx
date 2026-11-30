@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { addToCart, removeFromCart } from '../store/slices/cartSlice';
+import { calcPrices, CURRENCY, FREE_SHIPPING_THRESHOLD } from '../utils/pricing';
 
 export default function CartPage() {
   const dispatch = useDispatch();
@@ -8,13 +9,11 @@ export default function CartPage() {
   const { cartItems } = useSelector((s) => s.cart);
   const { userInfo } = useSelector((s) => s.auth);
 
-  const itemsPrice = cartItems.reduce((acc, i) => acc + i.price * i.qty, 0);
-  const shippingPrice = itemsPrice > 100 ? 0 : 10;
-  const taxPrice = Number((itemsPrice * 0.1).toFixed(2));
-  const totalPrice = (itemsPrice + shippingPrice + taxPrice).toFixed(2);
+  const { itemsPrice, shippingPrice, taxPrice, totalPrice } = calcPrices(cartItems);
 
   const handleCheckout = () => {
     if (!userInfo) navigate('/login?redirect=/shipping');
+    else if (userInfo.isAdmin) return;
     else navigate('/shipping');
   };
 
@@ -44,7 +43,7 @@ export default function CartPage() {
                 <Link to={`/product/${item.product}`} className="font-semibold text-gray-900 hover:text-blue-600 line-clamp-2">
                   {item.name}
                 </Link>
-                <p className="text-blue-600 font-bold mt-1">${item.price.toFixed(2)}</p>
+                <p className="text-blue-600 font-bold mt-1">{CURRENCY}{item.price.toFixed(2)}</p>
               </div>
               <div className="flex items-center gap-3">
                 <select
@@ -56,7 +55,7 @@ export default function CartPage() {
                     <option key={n} value={n}>{n}</option>
                   ))}
                 </select>
-                <span className="font-bold text-gray-900 w-16 text-right">${(item.price * item.qty).toFixed(2)}</span>
+                <span className="font-bold text-gray-900 w-20 text-right">{CURRENCY}{(item.price * item.qty).toFixed(2)}</span>
                 <button
                   onClick={() => dispatch(removeFromCart(item.product))}
                   className="text-red-500 hover:text-red-700 text-xl transition-colors"
@@ -75,28 +74,36 @@ export default function CartPage() {
             <div className="space-y-3 text-sm mb-6">
               <div className="flex justify-between">
                 <span>Subtotal ({cartItems.reduce((a, i) => a + i.qty, 0)} items)</span>
-                <span>${itemsPrice.toFixed(2)}</span>
+                <span>{CURRENCY}{itemsPrice.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Shipping</span>
-                <span>{shippingPrice === 0 ? <span className="text-green-600">FREE</span> : `$${shippingPrice}`}</span>
+                <span>{shippingPrice === 0 ? <span className="text-green-600">FREE</span> : `${CURRENCY}${shippingPrice.toFixed(2)}`}</span>
               </div>
               <div className="flex justify-between">
-                <span>Tax (10%)</span>
-                <span>${taxPrice}</span>
+                <span>VAT (12%)</span>
+                <span>{CURRENCY}{taxPrice.toFixed(2)}</span>
               </div>
               <hr />
               <div className="flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span>${totalPrice}</span>
+                <span>{CURRENCY}{totalPrice.toFixed(2)}</span>
               </div>
             </div>
             {shippingPrice > 0 && (
-              <p className="text-sm text-green-600 mb-4">🎉 Add ${(100 - itemsPrice).toFixed(2)} more for free shipping!</p>
+              <p className="text-sm text-green-600 mb-4">
+                🎉 Add {CURRENCY}{(FREE_SHIPPING_THRESHOLD - itemsPrice).toFixed(2)} more for free shipping!
+              </p>
             )}
-            <button onClick={handleCheckout} className="btn-primary w-full py-3 text-base">
-              Proceed to Checkout
-            </button>
+            {userInfo?.isAdmin ? (
+              <div className="text-center text-sm text-red-500 bg-red-50 rounded-lg py-3 px-4">
+                Admin accounts cannot place orders
+              </div>
+            ) : (
+              <button onClick={handleCheckout} className="btn-primary w-full py-3 text-base">
+                Proceed to Checkout
+              </button>
+            )}
             <Link to="/" className="block text-center text-blue-600 mt-3 text-sm hover:underline">
               Continue Shopping
             </Link>

@@ -16,6 +16,10 @@ export default function SearchPage() {
   const category = searchParams.get('category') || '';
 
   useEffect(() => {
+    setCurrentPage(1);
+  }, [keyword, category]);
+
+  useEffect(() => {
     dispatch(fetchProducts({ keyword, page: currentPage, category }));
     dispatch(fetchCategories());
   }, [dispatch, keyword, category, currentPage]);

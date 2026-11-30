@@ -1,6 +1,16 @@
 import { Link } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { useEffect } from 'react';
+import { fetchCategories } from '../../store/slices/productSlice';
 
 export default function Footer() {
+  const dispatch = useDispatch();
+  const { categories } = useSelector((s) => s.product);
+
+  useEffect(() => {
+    if (categories.length === 0) dispatch(fetchCategories());
+  }, [dispatch, categories.length]);
+
   return (
     <footer className="bg-gray-900 text-gray-300 mt-auto">
       <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -20,10 +30,16 @@ export default function Footer() {
         <div>
           <h4 className="text-white font-semibold mb-3">Categories</h4>
           <ul className="space-y-2 text-sm">
-            <li><Link to="/search?category=Electronics" className="hover:text-white transition-colors">Electronics</Link></li>
-            <li><Link to="/search?category=Fashion" className="hover:text-white transition-colors">Fashion</Link></li>
-            <li><Link to="/search?category=Sports" className="hover:text-white transition-colors">Sports</Link></li>
-            <li><Link to="/search?category=Home+%26+Kitchen" className="hover:text-white transition-colors">Home & Kitchen</Link></li>
+            {categories.map((cat) => (
+              <li key={cat}>
+                <Link
+                  to={`/search?category=${encodeURIComponent(cat)}`}
+                  className="hover:text-white transition-colors"
+                >
+                  {cat}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

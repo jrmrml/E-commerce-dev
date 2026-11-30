@@ -81,7 +81,7 @@ export default function ProductPage() {
             <Rating value={product.rating} numReviews={product.numReviews} size="lg" />
           </div>
           <p className="text-gray-500 text-sm mb-1">Category: <span className="text-gray-700 font-medium">{product.category}</span></p>
-          <p className="text-3xl font-bold text-gray-900 my-4">${product.price.toFixed(2)}</p>
+          <p className="text-3xl font-bold text-gray-900 my-4">₱{product.price.toFixed(2)}</p>
           <p className="text-gray-600 mb-6 leading-relaxed">{product.description}</p>
 
           {/* Stock */}
@@ -91,7 +91,7 @@ export default function ProductPage() {
             </span>
           </div>
 
-          {product.countInStock > 0 && (
+          {product.countInStock > 0 && !userInfo?.isAdmin && (
             <div className="flex items-center gap-4 mb-6">
               <label className="font-medium">Qty:</label>
               <select
@@ -108,10 +108,10 @@ export default function ProductPage() {
 
           <button
             onClick={addToCartHandler}
-            disabled={product.countInStock === 0}
+            disabled={product.countInStock === 0 || userInfo?.isAdmin}
             className="btn-primary w-full py-3 text-lg"
           >
-            🛒 Add to Cart
+            {userInfo?.isAdmin ? '🔒 Admins cannot purchase' : '🛒 Add to Cart'}
           </button>
         </div>
       </div>

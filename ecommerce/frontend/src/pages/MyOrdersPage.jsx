@@ -44,7 +44,7 @@ export default function MyOrdersPage() {
                 <tr key={order._id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 font-mono text-xs">#{order._id.slice(-8).toUpperCase()}</td>
                   <td className="px-4 py-3 text-gray-500">{new Date(order.createdAt).toLocaleDateString()}</td>
-                  <td className="px-4 py-3 text-right font-semibold">${Number(order.totalPrice).toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right font-semibold">₱{Number(order.totalPrice).toFixed(2)}</td>
                   <td className="px-4 py-3 text-center">
                     {order.isPaid ? <span className="badge-success">✓ Paid</span> : <span className="badge-danger">✗ Pending</span>}
                   </td>

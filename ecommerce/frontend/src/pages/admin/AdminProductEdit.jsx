@@ -16,6 +16,8 @@ export default function AdminProductEdit() {
   const [image, setImage] = useState('');
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
+  const [categories, setCategories] = useState([]);
   const [countInStock, setCountInStock] = useState(0);
   const [description, setDescription] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -23,14 +25,25 @@ export default function AdminProductEdit() {
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const { data } = await axios.get(`/api/products/${id}`);
+        const [productRes, catRes] = await Promise.all([
+          axios.get(`/api/products/${id}`),
+          axios.get('/api/products/categories'),
+        ]);
+        const data = productRes.data;
         setName(data.name);
         setPrice(data.price);
         setImage(data.image);
         setBrand(data.brand);
-        setCategory(data.category);
         setCountInStock(data.countInStock);
         setDescription(data.description);
+        setCategories(catRes.data);
+        // If existing category matches a known one, select it; otherwise use "Other"
+        if (catRes.data.includes(data.category)) {
+          setCategory(data.category);
+        } else {
+          setCategory('__other__');
+          setCustomCategory(data.category);
+        }
       } catch (err) {
         toast.error('Failed to load product');
       }
@@ -58,9 +71,14 @@ export default function AdminProductEdit() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const finalCategory = category === '__other__' ? customCategory.trim() : category;
+    if (!finalCategory) {
+      toast.error('Please enter a category');
+      return;
+    }
     setSaving(true);
     try {
-      await axios.put(`/api/products/${id}`, { name, price, image, brand, category, countInStock, description }, {
+      await axios.put(`/api/products/${id}`, { name, price, image, brand, category: finalCategory, countInStock, description }, {
         headers: { Authorization: `Bearer ${userInfo.token}` },
       });
       toast.success('Product updated!');
@@ -85,7 +103,7 @@ export default function AdminProductEdit() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">Price ($)</label>
+              <label className="block text-sm font-medium mb-1">Price (₱)</label>
               <input type="number" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} className="input-field" required />
             </div>
             <div>
@@ -100,7 +118,28 @@ export default function AdminProductEdit() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">Category</label>
-              <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} className="input-field" required />
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="input-field"
+                required
+              >
+                <option value="">Select category…</option>
+                {categories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+                <option value="__other__">Other…</option>
+              </select>
+              {category === '__other__' && (
+                <input
+                  type="text"
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value)}
+                  placeholder="Enter new category"
+                  className="input-field mt-2"
+                  required
+                />
+              )}
             </div>
           </div>
           <div>

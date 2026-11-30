@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { addToCart } from '../../store/slices/cartSlice';
 import Rating from './Rating';
 import { toast } from 'react-toastify';
 
 export default function ProductCard({ product }) {
   const dispatch = useDispatch();
+  const { userInfo } = useSelector((s) => s.auth);
 
   const handleAddToCart = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     dispatch(addToCart({
       product: product._id,
       name: product.name,
@@ -41,14 +43,16 @@ export default function ProductCard({ product }) {
         </h3>
         <Rating value={product.rating} numReviews={product.numReviews} />
         <div className="flex items-center justify-between mt-3">
-          <span className="text-xl font-bold text-gray-900">${product.price.toFixed(2)}</span>
-          <button
-            onClick={handleAddToCart}
-            disabled={product.countInStock === 0}
-            className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Add to Cart
-          </button>
+          <span className="text-xl font-bold text-gray-900">₱{product.price.toFixed(2)}</span>
+          {!userInfo?.isAdmin && (
+            <button
+              onClick={handleAddToCart}
+              disabled={product.countInStock === 0}
+              className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Add to Cart
+            </button>
+          )}
         </div>
       </div>
     </Link>

@@ -47,6 +47,20 @@ export const fetchAllOrders = createAsyncThunk('order/allOrders', async (_, { ge
   } catch (err) { return rejectWithValue(err.response?.data?.message || err.message); }
 });
 
+export const submitPaymentReference = createAsyncThunk('order/submitPayment', async ({ orderId, reference }, { getState, rejectWithValue }) => {
+  try {
+    const { data } = await axios.put(`/api/orders/${orderId}/submitpayment`, { reference }, authHeader(getState));
+    return data;
+  } catch (err) { return rejectWithValue(err.response?.data?.message || err.message); }
+});
+
+export const confirmPayment = createAsyncThunk('order/confirmPayment', async (orderId, { getState, rejectWithValue }) => {
+  try {
+    const { data } = await axios.put(`/api/orders/${orderId}/confirmpayment`, {}, authHeader(getState));
+    return data;
+  } catch (err) { return rejectWithValue(err.response?.data?.message || err.message); }
+});
+
 const orderSlice = createSlice({
   name: 'order',
   initialState: {
@@ -75,7 +89,9 @@ const orderSlice = createSlice({
       .addCase(fetchMyOrders.rejected, (s, a) => { s.loading = false; s.error = a.payload; })
       .addCase(fetchAllOrders.pending, (s) => { s.loading = true; })
       .addCase(fetchAllOrders.fulfilled, (s, a) => { s.loading = false; s.orders = a.payload; })
-      .addCase(fetchAllOrders.rejected, (s, a) => { s.loading = false; s.error = a.payload; });
+      .addCase(fetchAllOrders.rejected, (s, a) => { s.loading = false; s.error = a.payload; })
+      .addCase(submitPaymentReference.fulfilled, (s, a) => { s.order = a.payload; })
+      .addCase(confirmPayment.fulfilled, (s, a) => { s.order = a.payload; });
   },
 });
 

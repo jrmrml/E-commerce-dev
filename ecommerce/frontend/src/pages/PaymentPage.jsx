@@ -17,14 +17,14 @@ export default function PaymentPage() {
   };
 
   const methods = [
-    { id: 'PayPal', label: 'PayPal', icon: '💳' },
-    { id: 'Stripe', label: 'Credit / Debit Card', icon: '💰' },
+    { id: 'PayPal', label: 'PayPal', icon: '🅿️' },
+    { id: 'GCash', label: 'GCash', icon: '📱' },
     { id: 'CashOnDelivery', label: 'Cash on Delivery', icon: '💵' },
   ];
 
   return (
     <div className="max-w-lg mx-auto px-4 py-10">
-      <CheckoutSteps step={3} />
+      <CheckoutSteps step={2} />
       <div className="card p-8">
         <h1 className="text-2xl font-bold mb-6 text-center">Payment Method</h1>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -32,7 +32,9 @@ export default function PaymentPage() {
             <label
               key={m.id}
               className={`flex items-center gap-4 p-4 rounded-xl border-2 cursor-pointer transition-colors ${
-                paymentMethod === m.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                paymentMethod === m.id
+                  ? 'border-blue-600 bg-blue-50'
+                  : 'border-gray-200 hover:border-gray-300'
               }`}
             >
               <input
