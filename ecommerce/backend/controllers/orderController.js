@@ -1,5 +1,6 @@
 const asyncHandler = require('express-async-handler');
 const Order = require('../models/orderModel');
+const Product = require('../models/productModel');
 
 // @desc    Create new order
 // @route   POST /api/orders
@@ -9,30 +10,68 @@ const addOrderItems = asyncHandler(async (req, res) => {
     throw new Error('Admins cannot place orders');
   }
   const { orderItems, shippingAddress, paymentMethod, itemsPrice, taxPrice, shippingPrice, totalPrice } = req.body;
-  if (orderItems && orderItems.length === 0) {
+
+  if (!orderItems || orderItems.length === 0) {
     res.status(400);
     throw new Error('No order items');
   }
-  const order = new Order({
-    orderItems,
-    user: req.user._id,
-    shippingAddress,
-    paymentMethod,
-    itemsPrice,
-    taxPrice,
-    shippingPrice,
-    totalPrice,
-  });
-  const created = await order.save();
-  res.status(201).json(created);
+
+  // Reserve stock atomically: each decrement only succeeds if enough stock remains.
+  const reserved = [];
+  try {
+    for (const item of orderItems) {
+      const qty = Number(item.qty);
+      if (!Number.isInteger(qty) || qty < 1) {
+        res.status(400);
+        throw new Error(`Invalid quantity for "${item.name}"`);
+      }
+
+      const updated = await Product.findOneAndUpdate(
+        { _id: item.product, countInStock: { $gte: qty } },
+        { $inc: { countInStock: -qty } }
+      );
+      if (!updated) {
+        res.status(400);
+        throw new Error(`Not enough stock for "${item.name}"`);
+      }
+      reserved.push({ id: item.product, qty });
+    }
+
+    const order = new Order({
+      orderItems,
+      user: req.user._id,
+      shippingAddress,
+      paymentMethod,
+      itemsPrice,
+      taxPrice,
+      shippingPrice,
+      totalPrice,
+    });
+    const created = await order.save();
+    res.status(201).json(created);
+  } catch (err) {
+    // Put back any stock already reserved for this failed order.
+    await Promise.all(
+      reserved.map((r) => Product.updateOne({ _id: r.id }, { $inc: { countInStock: r.qty } }))
+    );
+    throw err;
+  }
 });
 
-// @desc    Get order by ID
+// @desc    Get order by ID (owner or admin only)
 // @route   GET /api/orders/:id
 const getOrderById = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id).populate('user', 'name email');
-  if (order) res.json(order);
-  else { res.status(404); throw new Error('Order not found'); }
+  if (!order) {
+    res.status(404);
+    throw new Error('Order not found');
+  }
+  const isOwner = order.user && order.user._id.toString() === req.user._id.toString();
+  if (!isOwner && !req.user.isAdmin) {
+    res.status(403);
+    throw new Error('Not authorized to view this order');
+  }
+  res.json(order);
 });
 
 // @desc    Customer submits payment reference
@@ -58,7 +97,7 @@ const confirmPayment = asyncHandler(async (req, res) => {
   order.paidAt = Date.now();
   order.paymentPending = false;
   order.paymentResult = {
-    id: order.paymentReference,
+    id: order.paymentReference || (order.paymentMethod === 'CashOnDelivery' ? 'COD' : ''),
     status: 'CONFIRMED',
     update_time: new Date().toISOString(),
   };
@@ -88,17 +127,25 @@ const updateOrderToPaid = asyncHandler(async (req, res) => {
 });
 
 // @desc    Update order to delivered (Admin)
+//          Cash on Delivery orders are marked paid at the same time (cash collected on delivery).
 // @route   PUT /api/orders/:id/deliver
 const updateOrderToDelivered = asyncHandler(async (req, res) => {
   const order = await Order.findById(req.params.id);
   if (order) {
     order.isDelivered = true;
     order.deliveredAt = Date.now();
+
     if (order.paymentMethod === 'CashOnDelivery' && !order.isPaid) {
       order.isPaid = true;
       order.paidAt = Date.now();
-      order.paymentResult = { id: 'COD', status: 'COLLECTED', update_time: new Date().toISOString() };
+      order.paymentPending = false;
+      order.paymentResult = {
+        id: 'COD',
+        status: 'COLLECTED',
+        update_time: new Date().toISOString(),
+      };
     }
+
     const updated = await order.save();
     res.json(updated);
   } else {
@@ -121,4 +168,13 @@ const getOrders = asyncHandler(async (req, res) => {
   res.json(orders);
 });
 
-module.exports = { addOrderItems, getOrderById, updateOrderToPaid, updateOrderToDelivered, getMyOrders, getOrders, submitPaymentReference, confirmPayment };
+module.exports = {
+  addOrderItems,
+  getOrderById,
+  updateOrderToPaid,
+  updateOrderToDelivered,
+  getMyOrders,
+  getOrders,
+  submitPaymentReference,
+  confirmPayment,
+};
